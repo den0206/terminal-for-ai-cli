@@ -5,6 +5,17 @@ import type {ViewState} from './types';
 
 const emptyState: ViewState = {totalSessions: 0, sessionIds: []};
 
+describe('SessionStateManager replayed sessions', () => {
+  it('keeps output that arrived before session-created was replayed', () => {
+    const state = new SessionStateManager(emptyState);
+    state.addSession('a', 'zsh');
+    state.appendToBuffer('a', 'OUTPUT');
+    state.addSession('a', 'zsh');
+    expect(state.getBuffer('a')).toBe('OUTPUT');
+    expect(state.sessionIds).toEqual(['a']);
+  });
+});
+
 describe('SessionStateManager terminal slots', () => {
   it('keeps the slot sent by the extension', () => {
     const state = new SessionStateManager(emptyState);
