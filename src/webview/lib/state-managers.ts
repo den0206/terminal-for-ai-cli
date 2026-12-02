@@ -86,7 +86,10 @@ export class SessionStateManager {
       label: label ?? `Terminal ${resolvedSlot}`,
       slot: resolvedSlot,
     };
-    this.buffers.set(id, {chunks: [], length: 0});
+    // session-created is replayed after queued output has already arrived
+    if (!this.buffers.has(id)) {
+      this.buffers.set(id, {chunks: [], length: 0});
+    }
   }
 
   /** テーマ適用に使うターミナル番号。未知のセッションは undefined。 */
