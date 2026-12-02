@@ -15,6 +15,8 @@ import {
   validateWorkingDirectory,
 } from '../utils/validation';
 import {getDefaultCwd} from '../utils/workingDirectory';
+import {filterAlive, listDescendants} from './processTree';
+import type {ProcessRef} from './processTree';
 
 type SessionOptions = {
   shell?: string;
@@ -120,9 +122,10 @@ class ShellSession implements vscode.Disposable {
         this.pty.kill();
       }
     } else {
+      const descendants = listDescendants(pid);
       try {
-        // Negative PID kills the entire process group, not just the shell
-        process.kill(-pid, 'SIGTERM');
+        // Interactive shells ignore SIGTERM; on SIGHUP they exit and hang up their jobs
+        process.kill(-pid, 'SIGHUP');
 
         this.killTimer = setTimeout(() => {
           try {
@@ -141,7 +144,30 @@ class ShellSession implements vscode.Disposable {
           // ignore
         }
       }
+      this.killDescendants(descendants);
     }
+  }
+
+  /** Jobs have their own process groups, and `nohup` ones outlive a SIGHUP. */
+  private killDescendants(descendants: ProcessRef[]) {
+    if (descendants.length === 0) {
+      return;
+    }
+    const signalAll = (targets: ProcessRef[], signal: NodeJS.Signals) => {
+      for (const {pid} of targets) {
+        try {
+          process.kill(pid, signal);
+        } catch {
+          // already gone
+        }
+      }
+    };
+    signalAll(descendants, 'SIGTERM');
+    // Not cleared when the shell exits: its descendants can outlive it
+    setTimeout(
+      () => signalAll(filterAlive(descendants), 'SIGKILL'),
+      SHARED_CONSTANTS.PROCESS_TERMINATION.SIGKILL_DELAY_MS
+    );
   }
 }
 
