@@ -36,6 +36,15 @@ Rules:
 
 ## [Unreleased]
 
+### Fixed
+
+- Ending a session now stops its background jobs, including `nohup` ones, and takes effect
+  immediately. Interactive shells ignored the previous signal, so closing took 2 seconds and left
+  jobs running.
+- Output produced while the view was being recreated no longer disappears when the layout changes.
+- The command that deletes saved images now also deletes images used by running terminals, so it
+  frees space when the storage limit is reached.
+
 ## [0.7.1] - 2026-10-22
 
 ### Fixed
@@ -44,12 +53,6 @@ Rules:
   event. Keys are now held back only while the key event itself reports composition, so the
   next ordinary key lets xterm finish the stale composition. Previously every pane stayed
   locked until the editor was restarted.
-- Ending a session now stops its background jobs, including `nohup` ones, and takes effect
-  immediately. Interactive shells ignored the previous signal, so closing took 2 seconds and left
-  jobs running.
-- Output produced while the view was being recreated no longer disappears when the layout changes.
-- The command that deletes saved images now also deletes images used by running terminals, so it
-  frees space when the storage limit is reached.
 
 ## [0.7.0] - 2026-10-15
 
