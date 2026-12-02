@@ -57,7 +57,7 @@ export const SHARED_CONSTANTS = {
 
   /** Process termination timeouts (in milliseconds) */
   PROCESS_TERMINATION: {
-    /** Time to wait before sending SIGKILL after SIGTERM */
+    /** Time to wait before sending SIGKILL after SIGHUP / SIGTERM */
     SIGKILL_DELAY_MS: 2000,
   },
 

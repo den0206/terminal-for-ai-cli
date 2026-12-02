@@ -2,6 +2,7 @@ import {spawn} from 'node-pty';
 import type {IPty} from 'node-pty';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {SHARED_CONSTANTS} from '../shared/constants';
+import {filterAlive, listDescendants} from './processTree';
 import {SessionManager} from './sessionManager';
 
 // Mock validation module to avoid platform-specific shell path validation
@@ -46,6 +47,12 @@ vi.mock('node-pty', () => ({
   spawn: vi.fn(() => mockPty),
 }));
 
+// The fake PID may belong to a real process, so nothing here may look it up
+vi.mock('./processTree', () => ({
+  listDescendants: vi.fn(() => []),
+  filterAlive: vi.fn(() => []),
+}));
+
 describe('SessionManager', () => {
   let sessionManager: SessionManager;
   let currentMockPty: typeof mockPty;
@@ -55,6 +62,7 @@ describe('SessionManager', () => {
     // Reset mock and store reference
     currentMockPty = mockPty;
     vi.clearAllMocks();
+    vi.spyOn(process, 'kill').mockReturnValue(true);
     // Reset callbacks
     (
       mockPty as unknown as {_dataCallback?: (data: string) => void}
@@ -69,6 +77,7 @@ describe('SessionManager', () => {
   afterEach(() => {
     sessionManager.dispose();
     vi.unstubAllEnvs();
+    vi.useRealTimers();
   });
 
   describe('createSession', () => {
@@ -195,6 +204,48 @@ describe('SessionManager', () => {
       expect(() => {
         sessionManager.resize('non-existent-id', 80, 24);
       }).not.toThrow();
+    });
+  });
+
+  describe.skipIf(process.platform === 'win32')('process termination', () => {
+    it('hangs up the shell, then kills only the descendants that survive', () => {
+      vi.useFakeTimers();
+      const jobs = [
+        {pid: 501, startedAt: 1},
+        {pid: 502, startedAt: 2},
+      ];
+      vi.mocked(listDescendants).mockReturnValueOnce(jobs);
+      vi.mocked(filterAlive).mockReturnValueOnce([jobs[1]]);
+      const kill = vi.mocked(process.kill);
+
+      const info = sessionManager.createSession();
+      sessionManager.disposeSession(info.id);
+
+      expect(kill.mock.calls).toEqual([
+        [-12345, 'SIGHUP'],
+        [501, 'SIGTERM'],
+        [502, 'SIGTERM'],
+      ]);
+
+      // The shell exits first; that must not cancel the descendants' SIGKILL
+      vi.mocked(mockPty.onExit).mock.calls.forEach(([onExit]) =>
+        onExit({exitCode: 0})
+      );
+      kill.mockClear();
+      vi.advanceTimersByTime(
+        SHARED_CONSTANTS.PROCESS_TERMINATION.SIGKILL_DELAY_MS
+      );
+      expect(kill.mock.calls).toEqual([[502, 'SIGKILL']]);
+    });
+
+    it('escalates when the shell ignores the hangup', () => {
+      vi.useFakeTimers();
+      const info = sessionManager.createSession();
+      sessionManager.disposeSession(info.id);
+      vi.advanceTimersByTime(
+        SHARED_CONSTANTS.PROCESS_TERMINATION.SIGKILL_DELAY_MS
+      );
+      expect(process.kill).toHaveBeenLastCalledWith(-12345, 'SIGKILL');
     });
   });
 
