@@ -86,7 +86,7 @@ export class SessionStateManager {
       label: label ?? `Terminal ${resolvedSlot}`,
       slot: resolvedSlot,
     };
-    // session-created is replayed after queued output has already arrived
+    // A replayed session-created must not discard output already received
     if (!this.buffers.has(id)) {
       this.buffers.set(id, {chunks: [], length: 0});
     }

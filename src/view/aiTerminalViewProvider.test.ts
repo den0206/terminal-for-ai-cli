@@ -568,6 +568,41 @@ describe('AiTerminalViewProvider', () => {
       expect(provider['messageQueue']).toHaveLength(0);
     });
 
+    it('should replay sessions before the queued output, dropping exited ones', async () => {
+      const first = createMockWebviewView();
+      provider.resolveWebviewView(first);
+      await getMessageHandler(first)({type: 'webview-ready'});
+      await waitForSessionCreation(sessionManager, 1);
+      const {id} = sessionManager.getActiveSessions()[0];
+
+      fireViewDisposed(first);
+      sessionManager['onDataEmitter'].fire({id, data: 'live output'});
+      sessionManager['onDataEmitter'].fire({id: 'gone', data: 'dead output'});
+      sessionManager['onExitEmitter'].fire({id: 'gone', code: 0, signal: null});
+
+      const second = createMockWebviewView();
+      provider.resolveWebviewView(second);
+      await getMessageHandler(second)({type: 'webview-ready'});
+
+      const messages = vi
+        .mocked(second.webview.postMessage)
+        .mock.calls.map(([message]) => message);
+      const output = messages.findIndex(
+        (message) =>
+          message.type === 'session-data' &&
+          message.payload.data === 'live output'
+      );
+      const lastCreated = messages.findLastIndex(
+        (message) => message.type === 'session-created'
+      );
+      expect(lastCreated).toBeGreaterThanOrEqual(0);
+      expect(output).toBeGreaterThan(lastCreated);
+      expect(messages.some(({type}) => type === 'session-exited')).toBe(true);
+      expect(
+        messages.some((message) => message.payload?.data === 'dead output')
+      ).toBe(false);
+    });
+
     it('should keep sessions alive when the view is disposed', async () => {
       const webviewView = createMockWebviewView();
       provider.resolveWebviewView(webviewView);
