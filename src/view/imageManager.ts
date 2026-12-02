@@ -241,9 +241,10 @@ export class ImageManager {
    * Cleanup orphaned images from previous sessions that weren't properly cleaned up.
    * Also removes files that exceed IMAGE_TTL_MS age, even if tracked as active,
    * as a safeguard against stale in-memory tracking.
+   * @param includeActive - Also delete images that running sessions still use
    * @returns The number of deleted files
    */
-  async cleanupOrphanedImages(): Promise<number> {
+  async cleanupOrphanedImages(includeActive = false): Promise<number> {
     try {
       const imagesDir = this.imagesDir;
 
@@ -271,16 +272,16 @@ export class ImageManager {
         const fsPath = fileUri.fsPath;
         const stale = this.isFileStale(fileName);
 
-        if (!stale && activePaths.has(fsPath)) {
+        if (!includeActive && !stale && activePaths.has(fsPath)) {
           continue;
         }
 
-        // Stale file tracked as active — remove from in-memory tracking first
-        if (stale && activePaths.has(fsPath)) {
+        // File tracked as active — remove from in-memory tracking first
+        if (activePaths.has(fsPath)) {
           for (const paths of this.sessionImages.values()) {
             paths.delete(fsPath);
           }
-          Logger.info(`Removing stale tracked image: ${fileName}`);
+          Logger.info(`Removing tracked image: ${fileName}`);
         }
 
         try {

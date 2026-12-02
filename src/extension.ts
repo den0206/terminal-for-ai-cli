@@ -70,13 +70,13 @@ export function activate(context: vscode.ExtensionContext) {
       async () => {
         const deleteLabel = vscode.l10n.t('Delete');
         const result = await vscode.window.showWarningMessage(
-          vscode.l10n.t('Delete every saved image?'),
+          vscode.l10n.t('Delete every saved image, including those used by running terminals?'),
           {modal: true},
           deleteLabel
         );
 
         if (result === deleteLabel) {
-          const deletedCount = await provider.cleanupOrphanedImages();
+          const deletedCount = await provider.cleanupOrphanedImages(true);
           vscode.window.showInformationMessage(
             deletedCount > 0
               ? vscode.l10n.t('Deleted {0} image(s)', deletedCount)

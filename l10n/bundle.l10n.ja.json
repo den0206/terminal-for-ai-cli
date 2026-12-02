@@ -13,7 +13,7 @@
   "Terminal For AI CLI: The selected paths exceed the 64 KiB terminal input limit.": "Terminal For AI CLI: 選択したパスがターミナル入力の上限（64 KiB）を超えています。",
   "Terminal For AI CLI: Failed to select files.": "Terminal For AI CLI: ファイルを選択できませんでした。",
   "Delete": "削除",
-  "Delete every saved image?": "すべての保存済み画像を削除しますか？",
+  "Delete every saved image, including those used by running terminals?": "稼働中のターミナルで使用中のものも含め、すべての保存済み画像を削除しますか？",
   "Deleted {0} image(s)": "{0} 個の画像を削除しました",
   "There were no images to delete": "削除する画像がありませんでした",
   "Open": "開く",

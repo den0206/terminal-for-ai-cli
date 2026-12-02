@@ -90,8 +90,8 @@ export class AiTerminalViewProvider
   private readonly imageManager: ImageManager;
   private readonly scrollbackStore: ScrollbackStore;
   /**
-   * 復元は拡張ホストの 1 起動につき 1 回だけ。Webview の再読み込みでは
-   * 生きているセッションのバッファがそのまま再生されるので、二重に流さない。
+   * 復元は拡張ホストの 1 起動につき 1 回だけ。Webview の再読み込みでは復元せず、
+   * 再読み込み中にキューへ溜まった出力だけを流す（それ以前の出力は戻らない）。
    */
   private scrollbackRestored = false;
   private usageTimer?: ReturnType<typeof setInterval>;
@@ -822,8 +822,8 @@ export class AiTerminalViewProvider
    * Sends the stored scrollback to the webview, once per activation.
    *
    * Skipped when sessions are already running: that means the webview reloaded
-   * while the extension host stayed up, and their live buffers are replayed
-   * instead. The restored text is history only — the PTY behind it is gone.
+   * while the extension host stayed up, and only output queued meanwhile is
+   * delivered. The restored text is history only — the PTY behind it is gone.
    */
   private async restoreScrollback(): Promise<void> {
     if (
@@ -869,11 +869,12 @@ export class AiTerminalViewProvider
 
   /**
    * Deletes images left behind by previous sessions.
-   * Called on activation and from the cleanupImages command.
+   * Called on activation and from the cleanupImages command, which includes
+   * the images running sessions still use.
    * @returns The number of deleted files
    */
-  async cleanupOrphanedImages(): Promise<number> {
-    return this.imageManager.cleanupOrphanedImages();
+  async cleanupOrphanedImages(includeActive = false): Promise<number> {
+    return this.imageManager.cleanupOrphanedImages(includeActive);
   }
 
   /** Deletes all saved images. Called on extension deactivation. */

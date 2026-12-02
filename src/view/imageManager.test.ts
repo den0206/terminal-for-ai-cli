@@ -329,6 +329,21 @@ describe('ImageManager', () => {
       expect(fs.delete).not.toHaveBeenCalled();
     });
 
+    it('deletes images in use when asked to include them', async () => {
+      const manager = new ImageManager(createContext({}));
+      await manager.handleImageDrop('shot.png', 'image/png', PNG, 's1');
+      const [saved] = fs.writeFile.mock.calls[0];
+      const name = String(saved.fsPath).split('/').pop() ?? '';
+      fs.readDirectory.mockResolvedValue([[name, FileType.File]]);
+
+      expect(await manager.cleanupOrphanedImages(true)).toBe(1);
+      expect(fs.delete).toHaveBeenCalledTimes(1);
+
+      // Untracked as well, so ending the session does not delete it again
+      await manager.deleteSessionImages('s1');
+      expect(fs.delete).toHaveBeenCalledTimes(1);
+    });
+
     it('deletes images left behind by a previous run', async () => {
       const manager = new ImageManager(createContext({}));
       fs.readDirectory.mockResolvedValue([
