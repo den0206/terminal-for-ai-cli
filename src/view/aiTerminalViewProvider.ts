@@ -268,12 +268,15 @@ export class AiTerminalViewProvider
   private async handleMessage(message: InboundMessage): Promise<void> {
     try {
       switch (message.type) {
-        case 'webview-ready':
+        case 'webview-ready': {
           // Prevent duplicate webview-ready processing
           if (this.webviewReady) {
             Logger.debug('Duplicate webview-ready message received, ignoring');
             break;
           }
+          // Output goes last: session-created reassigns panes, and xterm's reset()
+          // keeps pending writes, which would then show twice or in another pane.
+          const queuedOutput = this.takeQueuedOutput();
           // Flush queued messages before setting webviewReady to maintain message ordering
           this.flushQueuedMessages();
           this.webviewReady = true;
@@ -282,11 +285,13 @@ export class AiTerminalViewProvider
           this.startUsagePolling();
           this.startAgentPolling();
           this.postExistingSessions();
+          queuedOutput.forEach((output) => this.postMessage(output));
           // ディスク読み取りの完了を待たずに最初のシェルを起こす。復元は届いた時点で
           // 反映されるので、セッション生成との前後関係に依存しない。
           void this.restoreScrollback();
           this.ensureInitialSession();
           break;
+        }
         case 'request-new-session':
           this.handleSessionRequest(message.payload);
           break;
@@ -768,6 +773,25 @@ export class AiTerminalViewProvider
         this.removeQueuedAt(i);
       }
     }
+  }
+
+  /** Removes queued output and returns it, minus that of sessions that have exited. */
+  private takeQueuedOutput(): OutboundMessage[] {
+    const queued = this.messageQueue.splice(0);
+    this.queuedDataChars = 0;
+    const exited = new Set(
+      queued.flatMap((message) =>
+        message.type === 'session-exited' ? [message.payload.sessionId] : [],
+      ),
+    );
+    this.messageQueue.push(
+      ...queued.filter((message) => message.type !== 'session-data'),
+    );
+    return queued.filter(
+      (message) =>
+        message.type === 'session-data' &&
+        !exited.has(message.payload.sessionId),
+    );
   }
 
   /** Flushes queued messages once the webview is ready, skipping failures. */
