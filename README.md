@@ -251,8 +251,8 @@ webview at 1/devicePixelRatio of their size, which spreads the letters apart.
 
 ### Closing everything
 
-"Clear all sessions" at the bottom asks for confirmation, then terminates every shell (`SIGTERM`,
-escalating to `SIGKILL` after 2s) and deletes every saved image.
+"Clear all sessions" at the bottom asks for confirmation, then terminates every shell (`SIGHUP`) and
+its descendants (`SIGTERM`), escalating to `SIGKILL` after 2s, and deletes every saved image.
 
 ## Feature Overview
 
@@ -261,7 +261,7 @@ escalating to `SIGKILL` after 2s) and deletes every saved image.
 | Multi-session | Up to 2 concurrent PTY sessions, switchable from the dropdown |
 | Split view | Both sessions visible at once with a draggable, persisted split ratio |
 | Session naming | `Terminal N` with reuse of freed numbers |
-| Scrollback | 3000 lines in xterm, plus a 2MB per-session buffer replayed on Webview reload |
+| Scrollback | 3000 lines in xterm, plus a 2MB per-session buffer. Output produced while the Webview is being recreated is kept; earlier output is not replayed |
 | Image/video picker | Each pane's `📎` button selects media and types shell-escaped real paths into that terminal |
 | File drag & drop | `Shift` + drop → explorer files type their own path; OS-dropped images are saved and their copy's path is typed |
 | Clickable links | `Cmd` / `Ctrl` + click opens an `http(s)` URL in the default browser; a plain click offers Open / Copy |
@@ -274,7 +274,7 @@ escalating to `SIGKILL` after 2s) and deletes every saved image.
 | Height control | Drag handle, 220–1000px, persisted in Webview state |
 | Startup commands | Commands sent in order right after a session starts |
 | Working directory | Workspace root, falling back to the home directory; validated before use |
-| Process cleanup | Whole process tree is killed on close; `SIGTERM` → `SIGKILL` after 2s |
+| Process cleanup | On close, the shell gets `SIGHUP` and its descendants (including `nohup` jobs) `SIGTERM`; `SIGKILL` after 2s. Detached daemons are not tracked. Windows uses `taskkill /T` |
 | Logging | VS Code `LogOutputChannel` ("Terminal For AI CLI" in the Output panel) |
 | GPU rendering | Opt-in WebGL renderer (`rendererType: webgl`), with an automatic fallback to the DOM renderer |
 
@@ -297,7 +297,7 @@ escalating to `SIGKILL` after 2s) and deletes every saved image.
 |---------|-------------|
 | `Terminal For AI CLI: Focus` | Focus and reveal the terminal view. |
 | `Terminal For AI CLI: New Session` | Create a new terminal session. |
-| `Terminal For AI CLI: Clean Up Images` | Delete saved images from this window's storage (with confirmation). |
+| `Terminal For AI CLI: Clean Up Images` | Delete every saved image from this window's storage, including images used by running terminals (with confirmation). |
 
 Command titles and settings descriptions come from `package.nls*.json`, and runtime messages from
 `l10n/bundle.l10n.*.json`. English is the source language; Japanese ships alongside it.
