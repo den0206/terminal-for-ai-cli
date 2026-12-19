@@ -36,6 +36,8 @@ Rules:
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-19
+
 ### Fixed
 
 - Ending a session now stops its background jobs, including `nohup` ones, and takes effect
@@ -249,7 +251,8 @@ Covers 0.0.3 through 0.1.0 (0.0.3 and 0.0.4 were never tagged; 0.0.5 shipped the
 - Input validation on everything crossing a trust boundary.
 - Centralized logging.
 
-[Unreleased]: https://github.com/den0206/terminal-for-ai-cli/compare/Ver_0.7.1...HEAD
+[Unreleased]: https://github.com/den0206/terminal-for-ai-cli/compare/Ver_0.8.0...HEAD
+[0.8.0]: https://github.com/den0206/terminal-for-ai-cli/compare/Ver_0.7.1...Ver_0.8.0
 [0.7.1]: https://github.com/den0206/terminal-for-ai-cli/compare/Ver_0.7.0...Ver_0.7.1
 [0.7.0]: https://github.com/den0206/terminal-for-ai-cli/compare/Ver_0.4.0...Ver_0.7.0
 [0.4.0]: https://github.com/den0206/terminal-for-ai-cli/compare/Ver_0.3.0...Ver_0.4.0

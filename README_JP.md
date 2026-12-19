@@ -25,7 +25,7 @@
 
 <p align="center">
   <!-- BEGIN:release -->
-  最新リリース: <a href="https://github.com/den0206/terminal-for-ai-cli/releases/tag/Ver_0.7.2"><strong>Ver_0.7.2</strong></a>（2026-11-14）
+  最新リリース: <a href="https://github.com/den0206/terminal-for-ai-cli/releases/tag/Ver_0.8.0"><strong>Ver_0.8.0</strong></a>（2026-12-19）
   <!-- END:release -->
 </p>
 
